@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Stock Électro — Gestion de stock</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>⚡ Stock Électro</h1>
+  <nav id="tabs">
+    <button data-tab="dashboard" class="active">Accueil</button>
+    <button data-tab="scanner">Scanner</button>
+    <button data-tab="exemplaires">Exemplaires</button>
+    <button data-tab="articles">Articles</button>
+    <button data-tab="historique">Historique</button>
+    <button data-tab="inventaire">Inventaire</button>
+    <button data-tab="localisations">Dépôts</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-dashboard" class="tab active">
+    <h2>Tableau de bord</h2>
+    <div id="dash-stats" class="cards"></div>
+    <h3>Stock par localisation</h3>
+    <div id="dash-locs"></div>
+    <h3>Mouvements récents</h3>
+    <div id="dash-recents"></div>
+  </section>
+
+  <section id="tab-scanner" class="tab">
+    <h2>Scanner</h2>
+    <div class="mode-bar" id="scan-modes">
+      <button data-mode="ENTREE" class="active">Entrée stock</button>
+      <button data-mode="TRANSFERT">Transfert</button>
+      <button data-mode="SORTIE">Sortie client</button>
+      <button data-mode="RETOUR">Retour</button>
+    </div>
+    <div class="scanner-zone">
+      <video id="camera" playsinline muted></video>
+      <div id="scan-overlay" class="hidden">Scan en cours…</div>
+      <button id="btn-camera">📷 Activer la caméra</button>
+      <div class="manual-scan">
+        <input id="scan-manuel" placeholder="Code scanné ou saisi manuellement" autocomplete="off">
+        <button id="btn-scan-manuel">Valider</button>
+      </div>
+      <p id="scan-status"></p>
+    </div>
+    <div id="scan-result"></div>
+  </section>
+
+  <section id="tab-exemplaires" class="tab">
+    <h2>Exemplaires</h2>
+    <div class="filters">
+      <input id="ex-search" placeholder="Rechercher (n° série, référence, marque…)">
+      <select id="ex-etat">
+        <option value="">Tous les états</option>
+        <option value="EN_STOCK">En stock</option>
+        <option value="CHEZ_CLIENT">Chez un client</option>
+      </select>
+      <select id="ex-loc"><option value="">Toutes les localisations</option></select>
+    </div>
+    <div id="ex-list"></div>
+  </section>
+
+  <section id="tab-articles" class="tab">
+    <h2>Articles</h2>
+    <form id="form-article" class="panel">
+      <h3>Nouvel article</h3>
+      <input name="ref" placeholder="Référence *" required>
+      <input name="ean" placeholder="EAN / code-barres usine">
+      <input name="marque" placeholder="Marque">
+      <input name="modele" placeholder="Modèle">
+      <input name="categorie" placeholder="Catégorie (ex: Lavage, Froid…)">
+      <input name="prix_achat" type="number" step="0.01" placeholder="Prix d'achat €">
+      <input name="prix_vente" type="number" step="0.01" placeholder="Prix de vente €">
+      <button type="submit">Créer l'article</button>
+    </form>
+    <input id="art-search" placeholder="Rechercher un article…">
+    <div id="art-list"></div>
+  </section>
+
+  <section id="tab-historique" class="tab">
+    <h2>Historique des mouvements</h2>
+    <div id="hist-list"></div>
+  </section>
+
+  <section id="tab-inventaire" class="tab">
+    <h2>Inventaire</h2>
+    <div class="panel">
+      <select id="inv-loc"></select>
+      <button id="btn-inv-rapport">Voir le rapport</button>
+    </div>
+    <p>Scannez les appareils présents dans le dépôt sélectionné (mode « Entrée stock » ou saisie manuelle via l'onglet Scanner, ou ici) :</p>
+    <div class="manual-scan">
+      <input id="inv-scan" placeholder="Scanner un appareil du dépôt" autocomplete="off">
+      <button id="btn-inv-scan">Ajouter au pointage</button>
+    </div>
+    <div id="inv-rapport"></div>
+  </section>
+
+  <section id="tab-localisations" class="tab">
+    <h2>Dépôts, dépôts tiers et clients</h2>
+    <form id="form-loc" class="panel">
+      <h3>Nouvelle localisation</h3>
+      <input name="nom" placeholder="Nom *" required>
+      <select name="type">
+        <option value="depot">Mon dépôt</option>
+        <option value="depot_tiers">Dépôt tiers</option>
+        <option value="client">Client</option>
+      </select>
+      <input name="adresse" placeholder="Adresse">
+      <input name="telephone" placeholder="Téléphone">
+      <button type="submit">Ajouter</button>
+    </form>
+    <div id="loc-list"></div>
+  </section>
+</main>
+
+<div id="modal" class="hidden">
+  <div id="modal-content"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

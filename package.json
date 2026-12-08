@@ -1,0 +1,15 @@
+{
+  "name": "gestion-stock-electromenager",
+  "version": "1.0.0",
+  "description": "Gestion de stock d'électroménager avec scan QR/EAN (dépôt, dépôt tiers, client)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node src/seed.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  }
+}

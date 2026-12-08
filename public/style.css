@@ -1,0 +1,83 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #f4f6f8; color: #1c2733; padding-bottom: 70px;
+}
+header { background: #14406b; color: #fff; position: sticky; top: 0; z-index: 10; }
+header h1 { font-size: 1.1rem; padding: 10px 14px 4px; }
+nav { display: flex; overflow-x: auto; }
+nav button {
+  background: none; border: none; color: #bcd2ea; padding: 10px 12px;
+  font-size: 0.85rem; white-space: nowrap; cursor: pointer; border-bottom: 3px solid transparent;
+}
+nav button.active { color: #fff; border-bottom-color: #ffc53d; }
+main { padding: 14px; max-width: 900px; margin: 0 auto; }
+.tab { display: none; }
+.tab.active { display: block; }
+h2 { font-size: 1.2rem; margin-bottom: 12px; }
+h3 { font-size: 1rem; margin: 10px 0 8px; }
+button {
+  background: #14406b; color: #fff; border: none; border-radius: 8px;
+  padding: 10px 16px; font-size: 0.95rem; cursor: pointer;
+}
+button.secondary { background: #5b7a99; }
+button.danger { background: #b03a2e; }
+button:disabled { opacity: 0.5; }
+input, select {
+  width: 100%; padding: 10px; margin: 4px 0; border: 1px solid #c5cfd8;
+  border-radius: 8px; font-size: 1rem; background: #fff;
+}
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.card .nb { font-size: 1.6rem; font-weight: 700; color: #14406b; }
+.card .lbl { font-size: 0.8rem; color: #5b7a99; }
+.panel { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.mode-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.mode-bar button { background: #d7e3ef; color: #14406b; padding: 8px 12px; font-size: 0.85rem; }
+.mode-bar button.active { background: #14406b; color: #fff; }
+.scanner-zone { background: #fff; border-radius: 10px; padding: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+#camera { width: 100%; max-height: 320px; background: #000; border-radius: 8px; display: none; }
+#camera.on { display: block; }
+#scan-overlay { color: #5b7a99; padding: 8px; font-size: 0.85rem; }
+.manual-scan { display: flex; gap: 6px; margin-top: 10px; }
+.manual-scan input { flex: 1; }
+#scan-status { margin-top: 8px; font-size: 0.85rem; color: #5b7a99; min-height: 1.2em; }
+#scan-result, #ex-list, #art-list, #hist-list, #loc-list, #dash-locs, #dash-recents, #inv-rapport { margin-top: 14px; }
+.item {
+  background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 4px solid #14406b;
+}
+.item.client { border-left-color: #b03a2e; }
+.item .titre { font-weight: 600; }
+.item .sous { font-size: 0.85rem; color: #5b7a99; margin-top: 2px; }
+.item .badge {
+  display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 20px;
+  background: #e2f0e4; color: #1e7a34; margin-left: 6px; vertical-align: middle;
+}
+.item .badge.client { background: #fbe3e0; color: #b03a2e; }
+.item .actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.item .actions button { padding: 7px 12px; font-size: 0.82rem; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.filters input { flex: 2; min-width: 160px; }
+.filters select { flex: 1; min-width: 130px; }
+form.panel input, form.panel select { display: block; }
+form.panel button { margin-top: 8px; width: 100%; }
+#modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+#modal.hidden { display: none; }
+#modal-content { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+#modal-content h3 { margin-top: 0; }
+#modal-content .actions { display: flex; gap: 8px; margin-top: 12px; }
+#modal-content .actions button { flex: 1; }
+.etiquette { text-align: center; }
+.etiquette img { width: 180px; height: 180px; }
+.etiquette .ref { font-weight: 700; margin-top: 8px; }
+.etiquette .serie { font-size: 0.85rem; color: #5b7a99; }
+@media print {
+  body * { visibility: hidden; }
+  #modal-content, #modal-content * { visibility: visible; }
+  #modal { position: static; background: none; }
+  #modal-content { box-shadow: none; max-height: none; }
+}
