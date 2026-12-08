@@ -184,6 +184,8 @@ async function traiterEntree(code, res) {
       <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>
     `);
     remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
+    const dernierDepot2 = localStorage.getItem('dernierDepot');
+    if (dernierDepot2) $('#m-loc').value = dernierDepot2;
     $('#m-annuler').onclick = fermerModal;
     $('#m-valider').onclick = async () => {
       try {
@@ -193,6 +195,7 @@ async function traiterEntree(code, res) {
           localisation_id: $('#m-loc').value,
           operateur: $('#m-op').value.trim(),
         })});
+        localStorage.setItem('dernierDepot', $('#m-loc').value);
         fermerModal();
         setScanStatus('✅ Entrée enregistrée : ' + ex.numero_serie);
         afficherFicheExemplaire({ ...ex, article_ref: res.article.ref, marque: res.article.marque, modele: res.article.modele, localisation_nom: ex.localisation.nom });
@@ -215,6 +218,8 @@ async function traiterEntree(code, res) {
     <p id="m-lookup-status" style="font-size:0.85rem;color:#5b7a99"></p>
   `);
   remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
+  const dernierDepot = localStorage.getItem('dernierDepot');
+  if (dernierDepot) $('#m-loc').value = dernierDepot;
   if (estEAN) {
     $('#m-ref').value = code;
     const st0 = $('#m-lookup-status');
@@ -226,13 +231,13 @@ async function traiterEntree(code, res) {
         if (r.suggestionRef) $('#m-ref').value = r.suggestionRef;
         if (r.marque) $('#m-marque').value = r.marque;
         if (r.modele) $('#m-modele').value = r.modele;
-        st.textContent = '🔎 EAN trouvé en ligne : ' + [r.marque, r.modele].filter(Boolean).join(' — ') + ' (modifiez la référence si besoin)';
+        st.textContent = '🔎 EAN trouvé en ligne : ' + [r.marque, r.modele].filter(Boolean).join(' — ') + ' — validez directement, aucune saisie requise.';
       } else {
-        st.textContent = '🔎 EAN non trouvé en ligne (ou hors connexion) — la référence proposée est le n° EAN lui-même, modifiez-la si vous connaissez la référence constructeur.';
+        st.textContent = '🔎 EAN non trouvé en ligne — aucune saisie requise : validez directement, la référence retenue sera le n° EAN. (Chaque appareil recevra ensuite son étiquette QR unique pour le suivi.)';
       }
     }).catch(() => {});
   }
-  $('#m-ref').focus();
+  $('#m-valider').focus();
   $('#m-annuler').onclick = fermerModal;
   $('#m-valider').onclick = async () => {
     try {
@@ -245,6 +250,7 @@ async function traiterEntree(code, res) {
         localisation_id: $('#m-loc').value,
         operateur: $('#m-op').value.trim(),
       })});
+      localStorage.setItem('dernierDepot', $('#m-loc').value);
       fermerModal();
       setScanStatus('✅ Entrée enregistrée : ' + ex.numero_serie + ' (' + ex.article.ref + ')');
       afficherFicheExemplaire({ ...ex, article_ref: ex.article.ref, marque: ex.article.marque, modele: ex.article.modele, localisation_nom: ex.localisation.nom });
