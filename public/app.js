@@ -200,25 +200,27 @@ async function traiterEntree(code, res) {
     };
     return;
   }
+  const estEAN = /^\d{8,14}$/.test(code);
   ouvrirModal(`
-    <h3>Nouvel appareil — référence scannée : ${esc(code)}</h3>
-    <p>Cet appareil sera créé automatiquement avec cette référence.</p>
-    <input id="m-ref" value="${esc(code)}" placeholder="Référence *">
-    <input id="m-marque" placeholder="Marque (optionnel)">
-    <input id="m-modele" placeholder="Modèle (optionnel)">
-    <input id="m-serie" placeholder="Numéro de série *" autocomplete="off">
+    <h3>Nouvel appareil</h3>
+    <p>${estEAN ? 'Code-barres (EAN) lu : <strong>' + esc(code) + '</strong> — maintenant, tapez la référence imprimée sur l\'étiquette.' : 'Code lu : <strong>' + esc(code) + '</strong>'}</p>
+    <input id="m-ref" placeholder="Référence de l'appareil * (ex: HBA572BB4)" autocomplete="off">
+    <input id="m-ean" value="${estEAN ? esc(code) : ''}" placeholder="EAN / code-barres (optionnel)">
+    <input id="m-marque" placeholder="Marque (ex: BOSCH)">
+    <input id="m-serie" placeholder="Numéro de série * (ex: Serial no sur l'étiquette)" autocomplete="off">
     <select id="m-loc"></select>
     <input id="m-op" placeholder="Votre nom (opérateur)">
     <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>
   `);
   remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
+  $('#m-ref').focus();
   $('#m-annuler').onclick = fermerModal;
   $('#m-valider').onclick = async () => {
     try {
       const ex = await api('/api/exemplaires', { method: 'POST', body: JSON.stringify({
         ref: $('#m-ref').value.trim(),
+        ean: $('#m-ean').value.trim() || null,
         marque: $('#m-marque').value.trim(),
-        modele: $('#m-modele').value.trim(),
         numero_serie: $('#m-serie').value.trim(),
         localisation_id: $('#m-loc').value,
         operateur: $('#m-op').value.trim(),

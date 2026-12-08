@@ -73,6 +73,10 @@ const auto = await req('POST', '/api/exemplaires', { ref: 'BFL550MB0', marque: '
 check('entrée avec création auto de l\'article par référence', auto.status === 201 && auto.data.article.ref === 'BFL550MB0', JSON.stringify(auto.data).slice(0, 200));
 const auto2 = await req('POST', '/api/exemplaires', { ref: 'BFL550MB0', numero_serie: 'SN-AUTO-2', localisation_id: depot.id });
 check('2e exemplaire même référence réutilise l\'article', auto2.status === 201 && auto2.data.article_id === auto.data.article_id);
+const autoEan = await req('POST', '/api/exemplaires', { ref: 'HBA572BB4', ean: '4242005038916', marque: 'Bosch', numero_serie: '202270156', localisation_id: depot.id });
+check('entrée avec ref + EAN séparés', autoEan.status === 201 && autoEan.data.article.ean === '4242005038916' && autoEan.data.article.ref === 'HBA572BB4');
+const resEAN2 = await req('GET', '/api/scan/resolve?code=4242005038916');
+check('le scan de l\'EAN retrouve ensuite l\'article HBA572BB4', resEAN2.data.type === 'exemplaire' || (resEAN2.data.article && resEAN2.data.article.ref === 'HBA572BB4'));
 
 const index = await fetch(BASE + '/');
 const html = await index.text();
