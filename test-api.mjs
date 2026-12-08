@@ -78,6 +78,15 @@ check('entrée avec ref + EAN séparés', autoEan.status === 201 && autoEan.data
 const resEAN2 = await req('GET', '/api/scan/resolve?code=4242005038916');
 check('le scan de l\'EAN retrouve ensuite l\'article HBA572BB4', resEAN2.data.type === 'exemplaire' || (resEAN2.data.article && resEAN2.data.article.ref === 'HBA572BB4'));
 
+const { DatabaseSync } = await import('node:sqlite');
+const dbTest = new DatabaseSync(new URL('./data/stock.db', import.meta.url).pathname);
+dbTest.exec("INSERT OR REPLACE INTO ean_cache (ean, marque, modele, categorie, suggestion_ref, source) VALUES ('4242005038916','BOSCH','Bosch HBA572BB4 Four encastrable','Cuisson','Bosch HBA572BB4 Four encastrable','test')");
+const cacheHit = await req('GET', '/api/lookup/ean?code=4242005038916');
+check('lookup EAN servi depuis le cache local', cacheHit.data.trouve === true && cacheHit.data.marque === 'BOSCH' && /cache/.test(cacheHit.data.source || ''), JSON.stringify(cacheHit.data));
+const lookupInvalide = await req('GET', '/api/lookup/ean?code=ABC');
+check('lookup EAN invalide rejeté proprement', lookupInvalide.data.trouve === false);
+dbTest.close();
+
 const index = await fetch(BASE + '/');
 const html = await index.text();
 check('page d\'accueil servie', index.status === 200 && html.includes('Stock Électro'));

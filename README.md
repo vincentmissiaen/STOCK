@@ -36,7 +36,7 @@ Le scan utilise l'API native `BarcodeDetector` du navigateur (QR + EAN-13/EAN-8 
 
 ## Recherche EAN en ligne (remplissage automatique)
 
-Lorsqu'un **EAN** (code-barres) est scanné en mode « Entrée stock », le serveur interroge automatiquement une base de données produit en ligne et pré-remplit **référence, marque et modèle** — il ne reste que le n° de série à saisir. Si l'EAN est inconnu ou hors connexion, la référence proposée est le n° EAN lui-même (modifiable). URL configurable via la variable d'environnement `EAN_LOOKUP_URL` (template contenant `{EAN}`), par défaut l'API d'essai gratuite d'upcitemdb.
+Lorsqu'un **EAN** (code-barres) est scanné en mode « Entrée stock », le serveur interroge automatiquement **plusieurs bases de données produit en ligne en cascade** (upcitemdb, Open Food Facts, Barcode Lookup) et pré-remplit **référence, marque et modèle** — il ne reste que le n° de série à saisir. Les résultats sont **mis en cache localement** : un EAN déjà cherché répond instantanément, même sans internet. Si tout échoue, la référence proposée est le n° EAN lui-même (modifiable). Sources personnalisables via la variable d'environnement `EAN_LOOKUP_SOURCES` (URL séparées par des virgules, `{EAN}` = code recherché).
 
 ## Structure
 

@@ -58,6 +58,16 @@ CREATE TABLE IF NOT EXISTS mouvements (
 CREATE INDEX IF NOT EXISTS idx_mouvements_exemplaire ON mouvements(exemplaire_id);
 CREATE INDEX IF NOT EXISTS idx_mouvements_date ON mouvements(date);
 
+CREATE TABLE IF NOT EXISTS ean_cache (
+  ean TEXT PRIMARY KEY,
+  marque TEXT DEFAULT '',
+  modele TEXT DEFAULT '',
+  categorie TEXT DEFAULT '',
+  suggestion_ref TEXT DEFAULT '',
+  source TEXT DEFAULT '',
+  date TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS inventaire_scans (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   exemplaire_id INTEGER NOT NULL REFERENCES exemplaires(id),
