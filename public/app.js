@@ -178,7 +178,7 @@ async function traiterEntree(code, res) {
     ouvrirModal(`
       <h3>Entrée en stock — ${esc(res.article.marque)} ${esc(res.article.modele)}</h3>
       <p>Référence : ${esc(res.article.ref)} · EAN : ${esc(res.article.ean || '—')}</p>
-      <input id="m-serie" placeholder="Numéro de série *" autocomplete="off">
+      <input id="m-serie" placeholder="Numéro de série (optionnel)" autocomplete="off">
       <select id="m-loc"></select>
       <input id="m-op" placeholder="Votre nom (opérateur)">
       <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>
@@ -208,7 +208,7 @@ async function traiterEntree(code, res) {
     <input id="m-ean" value="${estEAN ? esc(code) : ''}" placeholder="EAN / code-barres (optionnel)">
     <input id="m-marque" placeholder="Marque (ex: BOSCH)">
     <input id="m-modele" placeholder="Modèle / désignation (rempli auto via l'EAN si trouvé)">
-    <input id="m-serie" placeholder="Numéro de série * (ex: Serial no sur l'étiquette)" autocomplete="off">
+    <input id="m-serie" placeholder="Numéro de série (optionnel — auto si vide)" autocomplete="off">
     <select id="m-loc"></select>
     <input id="m-op" placeholder="Votre nom (opérateur)">
     <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>

@@ -150,7 +150,8 @@ app.get('/api/exemplaires/:id', (req, res) => {
 
 app.post('/api/exemplaires', (req, res) => {
   const { article_id, ean, ref, marque = '', modele = '', numero_serie, localisation_id, operateur = '' } = req.body || {};
-  if (!numero_serie) return erreur(res, 400, 'Le numéro de série est requis');
+  const serieFournie = (numero_serie || '').trim();
+  const serie = serieFournie || 'AUTO-' + crypto.randomUUID().slice(0, 8).toUpperCase();
   let article = article_id ? db.prepare('SELECT * FROM articles WHERE id = ?').get(article_id) : null;
   if (!article && ean) article = db.prepare('SELECT * FROM articles WHERE ean = ?').get(ean);
   if (!article && ref) article = db.prepare('SELECT * FROM articles WHERE ref = ?').get(ref);
@@ -165,12 +166,14 @@ app.post('/api/exemplaires', (req, res) => {
   if (!loc) return erreur(res, 400, 'localisation_id requis (dépôt de réception)');
   if (loc.type === 'client') return erreur(res, 400, 'Un exemplaire ne peut pas entrer directement chez un client');
   const codeUnique = 'EX-' + crypto.randomUUID();
-  const existe = db.prepare('SELECT id FROM exemplaires WHERE article_id = ? AND numero_serie = ?').get(article.id, numero_serie);
-  if (existe) return erreur(res, 409, 'Un exemplaire existe déjà avec ce numéro de série pour cet article');
+  if (serieFournie) {
+    const existe = db.prepare('SELECT id FROM exemplaires WHERE article_id = ? AND numero_serie = ?').get(article.id, serieFournie);
+    if (existe) return erreur(res, 409, 'Un exemplaire existe déjà avec ce numéro de série pour cet article');
+  }
   const trx = db.transaction(() => {
     const info = db.prepare(
       'INSERT INTO exemplaires (article_id, numero_serie, code_unique, etat, localisation_id) VALUES (?,?,?,?,?)'
-    ).run(article.id, numero_serie, codeUnique, 'EN_STOCK', loc.id);
+    ).run(article.id, serie, codeUnique, 'EN_STOCK', loc.id);
     db.prepare(
       'INSERT INTO mouvements (exemplaire_id, type, vers_id, operateur, commentaire) VALUES (?,?,?,?,?)'
     ).run(info.lastInsertRowid, 'ENTREE', loc.id, operateur, 'Entrée en stock');

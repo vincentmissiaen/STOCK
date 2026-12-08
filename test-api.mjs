@@ -87,6 +87,9 @@ const lookupInvalide = await req('GET', '/api/lookup/ean?code=ABC');
 check('lookup EAN invalide rejeté proprement', lookupInvalide.data.trouve === false);
 dbTest.close();
 
+const sansSerie = await req('POST', '/api/exemplaires', { ref: 'HBA572BB4', localisation_id: depot.id });
+check('entrée sans n° de série (auto-généré)', sansSerie.status === 201 && /^AUTO-/.test(sansSerie.data.numero_serie), JSON.stringify(sansSerie.data).slice(0, 150));
+
 const index = await fetch(BASE + '/');
 const html = await index.text();
 check('page d\'accueil servie', index.status === 200 && html.includes('Stock Électro'));
