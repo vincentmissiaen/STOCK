@@ -106,6 +106,10 @@ let detector = null;
 let scanEnCours = false;
 
 async function startCamera() {
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setScanStatus('Caméra bloquée : Chrome n\'autorise la caméra que en HTTPS ou sur localhost. Astuce : dans Chrome, allez dans chrome://flags, activez « Insecure origins treated as secure » et ajoutez http://' + location.hostname + ':3000, puis relancez Chrome. Sinon, utilisez la saisie manuelle ci-dessous.');
+    return;
+  }
   if (!('BarcodeDetector' in window)) {
     setScanStatus('Scan caméra non supporté sur ce navigateur : utilisez la saisie manuelle (Chrome Android recommandé).');
     return;
