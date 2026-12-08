@@ -5,7 +5,7 @@ entrées en stock, transferts entre dépôts, sorties chez les clients, retours,
 
 ## Prérequis
 
-- Node.js 18+ (testé avec Node 22)
+- Node.js 22.5 ou supérieur (testé avec Node 22) — la base de données utilise le module `node:sqlite` intégré à Node, aucune compilation native ni Python requis
 
 ## Installation et lancement
 

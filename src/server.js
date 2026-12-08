@@ -67,7 +67,7 @@ app.post('/api/articles', (req, res) => {
     ).run(ref, ean || null, marque, modele, categorie, prix_achat || 0, prix_vente || 0);
     res.status(201).json(db.prepare('SELECT * FROM articles WHERE id = ?').get(info.lastInsertRowid));
   } catch (e) {
-    if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') return erreur(res, 409, 'Cette référence ou cet EAN existe déjà');
+    if (e.errcode === 2067 || /UNIQUE constraint failed/.test(e.message)) return erreur(res, 409, 'Cette référence ou cet EAN existe déjà');
     return erreur(res, 400, e.message);
   }
 });
