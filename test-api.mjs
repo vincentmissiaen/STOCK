@@ -69,6 +69,11 @@ check('dashboard alimenté', Array.isArray(dash.parEtat) && Array.isArray(dash.r
 const hist = (await req('GET', '/api/mouvements?limit=50')).data;
 check('historique global', hist.length >= 5 && ['ENTREE', 'TRANSFERT', 'SORTIE', 'RETOUR'].every((t) => hist.some((m) => m.type === t)));
 
+const auto = await req('POST', '/api/exemplaires', { ref: 'BFL550MB0', marque: 'Bosch', modele: 'Micro-onde', numero_serie: 'SN-AUTO-1', localisation_id: depot.id });
+check('entrée avec création auto de l\'article par référence', auto.status === 201 && auto.data.article.ref === 'BFL550MB0', JSON.stringify(auto.data).slice(0, 200));
+const auto2 = await req('POST', '/api/exemplaires', { ref: 'BFL550MB0', numero_serie: 'SN-AUTO-2', localisation_id: depot.id });
+check('2e exemplaire même référence réutilise l\'article', auto2.status === 201 && auto2.data.article_id === auto.data.article_id);
+
 const index = await fetch(BASE + '/');
 const html = await index.text();
 check('page d\'accueil servie', index.status === 200 && html.includes('Stock Électro'));

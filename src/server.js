@@ -147,11 +147,18 @@ app.get('/api/exemplaires/:id', (req, res) => {
 });
 
 app.post('/api/exemplaires', (req, res) => {
-  const { article_id, ean, numero_serie, localisation_id, operateur = '' } = req.body || {};
+  const { article_id, ean, ref, marque = '', modele = '', numero_serie, localisation_id, operateur = '' } = req.body || {};
   if (!numero_serie) return erreur(res, 400, 'Le numéro de série est requis');
   let article = article_id ? db.prepare('SELECT * FROM articles WHERE id = ?').get(article_id) : null;
   if (!article && ean) article = db.prepare('SELECT * FROM articles WHERE ean = ?').get(ean);
-  if (!article) return erreur(res, 404, 'Article inconnu : scannez un EAN connu ou indiquez article_id');
+  if (!article && ref) article = db.prepare('SELECT * FROM articles WHERE ref = ?').get(ref);
+  if (!article && ref) {
+    const code = ref.trim();
+    if (!code) return erreur(res, 400, 'La référence ne peut pas être vide');
+    const info = db.prepare('INSERT INTO articles (ref, ean, marque, modele) VALUES (?,?,?,?)').run(code, ean || null, marque, modele);
+    article = db.prepare('SELECT * FROM articles WHERE id = ?').get(info.lastInsertRowid);
+  }
+  if (!article) return erreur(res, 404, 'Article inconnu : indiquez ref, ean ou article_id');
   const loc = db.prepare('SELECT * FROM localisations WHERE id = ?').get(localisation_id);
   if (!loc) return erreur(res, 400, 'localisation_id requis (dépôt de réception)');
   if (loc.type === 'client') return erreur(res, 400, 'Un exemplaire ne peut pas entrer directement chez un client');

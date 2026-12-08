@@ -200,10 +200,34 @@ async function traiterEntree(code, res) {
     };
     return;
   }
-  $('#scan-result').innerHTML = `
-    <div class="item"><span class="titre">Code inconnu : ${esc(code)}</span>
-      <div class="sous">Créez d'abord l'article correspondant dans l'onglet « Articles » (EAN : ${esc(code)}), puis re-scanez.</div>
-      <div class="actions"><button onclick="allerOnglet('articles')">Aller aux articles</button></div></div>`;
+  ouvrirModal(`
+    <h3>Nouvel appareil — référence scannée : ${esc(code)}</h3>
+    <p>Cet appareil sera créé automatiquement avec cette référence.</p>
+    <input id="m-ref" value="${esc(code)}" placeholder="Référence *">
+    <input id="m-marque" placeholder="Marque (optionnel)">
+    <input id="m-modele" placeholder="Modèle (optionnel)">
+    <input id="m-serie" placeholder="Numéro de série *" autocomplete="off">
+    <select id="m-loc"></select>
+    <input id="m-op" placeholder="Votre nom (opérateur)">
+    <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>
+  `);
+  remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
+  $('#m-annuler').onclick = fermerModal;
+  $('#m-valider').onclick = async () => {
+    try {
+      const ex = await api('/api/exemplaires', { method: 'POST', body: JSON.stringify({
+        ref: $('#m-ref').value.trim(),
+        marque: $('#m-marque').value.trim(),
+        modele: $('#m-modele').value.trim(),
+        numero_serie: $('#m-serie').value.trim(),
+        localisation_id: $('#m-loc').value,
+        operateur: $('#m-op').value.trim(),
+      })});
+      fermerModal();
+      setScanStatus('✅ Entrée enregistrée : ' + ex.numero_serie + ' (' + ex.article.ref + ')');
+      afficherFicheExemplaire({ ...ex, article_ref: ex.article.ref, marque: ex.article.marque, modele: ex.article.modele, localisation_nom: ex.localisation.nom });
+    } catch (e) { alert(e.message); }
+  };
 }
 
 function remplirSelectLocalisations(sel, types) {
