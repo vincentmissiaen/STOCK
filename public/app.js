@@ -203,17 +203,36 @@ async function traiterEntree(code, res) {
   const estEAN = /^\d{8,14}$/.test(code);
   ouvrirModal(`
     <h3>Nouvel appareil</h3>
-    <p>${estEAN ? 'Code-barres (EAN) lu : <strong>' + esc(code) + '</strong> — maintenant, tapez la référence imprimée sur l\'étiquette.' : 'Code lu : <strong>' + esc(code) + '</strong>'}</p>
+    <p>${estEAN ? 'Code-barres (EAN) lu : <strong>' + esc(code) + '</strong> — maintenant, la référence imprimée sur l\'étiquette.' : 'Code lu : <strong>' + esc(code) + '</strong>'}</p>
     <input id="m-ref" placeholder="Référence de l'appareil * (ex: HBA572BB4)" autocomplete="off">
     <input id="m-ean" value="${estEAN ? esc(code) : ''}" placeholder="EAN / code-barres (optionnel)">
     <input id="m-marque" placeholder="Marque (ex: BOSCH)">
+    <input id="m-modele" placeholder="Modèle / désignation (rempli auto via l'EAN si trouvé)">
     <input id="m-serie" placeholder="Numéro de série * (ex: Serial no sur l'étiquette)" autocomplete="off">
     <select id="m-loc"></select>
     <input id="m-op" placeholder="Votre nom (opérateur)">
+    <div class="actions">
+      <button id="m-ocr" class="secondary">📷 Lire l'étiquette (photo)</button>
+      <input type="file" id="m-photo" accept="image/*" capture="environment" class="hidden" style="display:none">
+    </div>
     <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>
+    <p id="m-ocr-status" style="font-size:0.85rem;color:#5b7a99"></p>
   `);
   remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
   $('#m-ref').focus();
+  $('#m-ocr').onclick = () => $('#m-photo').click();
+  $('#m-photo').addEventListener('change', (e) => { if (e.target.files[0]) lireEtiquetteOCR(e.target.files[0]); });
+  if (estEAN) {
+    api('/api/lookup/ean?code=' + encodeURIComponent(code)).then((r) => {
+      if (r.trouve) {
+        if (!$('#m-marque').value) $('#m-marque').value = r.marque;
+        if (!$('#m-modele').value) $('#m-modele').value = r.modele;
+        $('#m-ocr-status').textContent = '🔎 Infos trouvées en ligne pour cet EAN : ' + [r.marque, r.modele].filter(Boolean).join(' — ');
+      } else {
+        $('#m-ocr-status').textContent = '🔎 Aucune info en ligne pour cet EAN (ou pas d\'internet) — saisie manuelle.';
+      }
+    }).catch(() => {});
+  }
   $('#m-annuler').onclick = fermerModal;
   $('#m-valider').onclick = async () => {
     try {
@@ -221,6 +240,7 @@ async function traiterEntree(code, res) {
         ref: $('#m-ref').value.trim(),
         ean: $('#m-ean').value.trim() || null,
         marque: $('#m-marque').value.trim(),
+        modele: $('#m-modele').value.trim(),
         numero_serie: $('#m-serie').value.trim(),
         localisation_id: $('#m-loc').value,
         operateur: $('#m-op').value.trim(),
@@ -230,6 +250,45 @@ async function traiterEntree(code, res) {
       afficherFicheExemplaire({ ...ex, article_ref: ex.article.ref, marque: ex.article.marque, modele: ex.article.modele, localisation_nom: ex.localisation.nom });
     } catch (e) { alert(e.message); }
   };
+}
+
+function extraireReference(text) {
+  const tokens = text.toUpperCase().match(/[A-Z0-9]{5,15}/g) || [];
+  const candidats = tokens.filter((t) => /[A-Z]/.test(t) && /\d/.test(t) && !/^\d+$/.test(t));
+  candidats.sort((a, b) => b.length - a.length);
+  return candidats[0] || '';
+}
+
+function extraireSerie(text) {
+  const m = text.match(/(?:serial(?:\s*no)?|s\/n|n°)\s*[:.]?\s*([A-Z0-9-]{4,})/i);
+  if (m) return m[1].toUpperCase();
+  const tokens = text.toUpperCase().match(/[A-Z0-9-]{6,}/g) || [];
+  return tokens.find((t) => /\d/.test(t) && /[A-Z]/.test(t)) || '';
+}
+
+async function lireEtiquetteOCR(file) {
+  const status = $('#m-ocr-status');
+  if (!status || typeof Tesseract === 'undefined') { alert('OCR non disponible'); return; }
+  status.textContent = '📖 Lecture de l\'étiquette en cours…';
+  try {
+    const worker = await Tesseract.createWorker('eng', 1, {
+      workerPath: '/vendor/tesseract/worker.min.js',
+      corePath: '/vendor/core/tesseract-core-lstm.wasm.js',
+      langPath: '/vendor/lang',
+      gzip: true,
+    });
+    const { data: { text } } = await worker.recognize(file);
+    await worker.terminate();
+    const ref = extraireReference(text);
+    const serie = extraireSerie(text);
+    if (ref && !$('#m-ref').value) $('#m-ref').value = ref;
+    if (serie && !$('#m-serie').value) $('#m-serie').value = serie;
+    const marque = (text.match(/\b(BOSCH|SIEMENS|SAMSUNG|LG|WHIRLPOOL| ELECTROLUX|ELECTROLUX|MIELE|Beko|BEKO|CANDY|INDESIT|ARTHUR MARTIN|NEFF|LIEBHERR|SMEG|FAGOR|TEKA|KITCHENAID|PANASONIC|HITACHI|TOSHIBA)\b/i) || [])[1];
+    if (marque && !$('#m-marque').value) $('#m-marque').value = marque.toUpperCase();
+    status.textContent = '✅ Lecture terminée — vérifiez et corrigez si besoin. (Ref trouvée : ' + (ref || 'aucune') + ')';
+  } catch (e) {
+    status.textContent = '❌ Lecture impossible : ' + e.message;
+  }
 }
 
 function remplirSelectLocalisations(sel, types) {

@@ -8,6 +8,11 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+const nm = (...p) => path.join(__dirname, '..', 'node_modules', ...p);
+app.use('/vendor/tesseract', express.static(nm('tesseract.js', 'dist')));
+app.use('/vendor/core', express.static(nm('tesseract.js-core')));
+app.use('/vendor/lang', express.static(nm('@tesseract.js-data', 'eng')));
+
 function erreur(res, status, message) {
   return res.status(status).json({ erreur: message });
 }
@@ -283,6 +288,30 @@ app.get('/api/dashboard', (req, res) => {
     ORDER BY m.date DESC, m.id DESC LIMIT 10
   `).all();
   res.json({ parEtat, parLocalisation, parCategorie, recents });
+});
+
+app.get('/api/lookup/ean', async (req, res) => {
+  const code = (req.query.code || '').trim();
+  if (!/^\d{8,14}$/.test(code)) return res.json({ trouve: false });
+  const tpl = process.env.EAN_LOOKUP_URL || 'https://api.upcitemdb.com/prod/trial/lookup?upc={EAN}';
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch(tpl.replace('{EAN}', code), { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!r.ok) return res.json({ trouve: false });
+    const j = await r.json();
+    const item = Array.isArray(j.items) && j.items[0];
+    if (!item) return res.json({ trouve: false });
+    res.json({
+      trouve: true,
+      marque: item.brand || '',
+      modele: item.title || '',
+      categorie: (Array.isArray(item.category) ? item.category.join(' > ') : item.category) || '',
+    });
+  } catch (e) {
+    res.json({ trouve: false });
+  }
 });
 
 app.get('/api/exemplaires/:id/etiquette', async (req, res) => {
