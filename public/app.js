@@ -211,28 +211,26 @@ async function traiterEntree(code, res) {
     <input id="m-serie" placeholder="Numéro de série * (ex: Serial no sur l'étiquette)" autocomplete="off">
     <select id="m-loc"></select>
     <input id="m-op" placeholder="Votre nom (opérateur)">
-    <div class="actions">
-      <button id="m-ocr" class="secondary">📷 Lire l'étiquette (photo)</button>
-      <input type="file" id="m-photo" accept="image/*" capture="environment" class="hidden" style="display:none">
-    </div>
     <div class="actions"><button id="m-valider">Valider l'entrée</button><button class="secondary" id="m-annuler">Annuler</button></div>
-    <p id="m-ocr-status" style="font-size:0.85rem;color:#5b7a99"></p>
+    <p id="m-lookup-status" style="font-size:0.85rem;color:#5b7a99"></p>
   `);
   remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
-  $('#m-ref').focus();
-  $('#m-ocr').onclick = () => $('#m-photo').click();
-  $('#m-photo').addEventListener('change', (e) => { if (e.target.files[0]) lireEtiquetteOCR(e.target.files[0]); });
   if (estEAN) {
+    $('#m-ref').value = code;
     api('/api/lookup/ean?code=' + encodeURIComponent(code)).then((r) => {
+      const st = $('#m-lookup-status');
+      if (!st) return;
       if (r.trouve) {
-        if (!$('#m-marque').value) $('#m-marque').value = r.marque;
-        if (!$('#m-modele').value) $('#m-modele').value = r.modele;
-        $('#m-ocr-status').textContent = '🔎 Infos trouvées en ligne pour cet EAN : ' + [r.marque, r.modele].filter(Boolean).join(' — ');
+        if (r.suggestionRef) $('#m-ref').value = r.suggestionRef;
+        if (r.marque) $('#m-marque').value = r.marque;
+        if (r.modele) $('#m-modele').value = r.modele;
+        st.textContent = '🔎 EAN trouvé en ligne : ' + [r.marque, r.modele].filter(Boolean).join(' — ') + ' (modifiez la référence si besoin)';
       } else {
-        $('#m-ocr-status').textContent = '🔎 Aucune info en ligne pour cet EAN (ou pas d\'internet) — saisie manuelle.';
+        st.textContent = '🔎 EAN non trouvé en ligne (ou hors connexion) — la référence proposée est le n° EAN lui-même, modifiez-la si vous connaissez la référence constructeur.';
       }
     }).catch(() => {});
   }
+  $('#m-ref').focus();
   $('#m-annuler').onclick = fermerModal;
   $('#m-valider').onclick = async () => {
     try {
@@ -250,45 +248,6 @@ async function traiterEntree(code, res) {
       afficherFicheExemplaire({ ...ex, article_ref: ex.article.ref, marque: ex.article.marque, modele: ex.article.modele, localisation_nom: ex.localisation.nom });
     } catch (e) { alert(e.message); }
   };
-}
-
-function extraireReference(text) {
-  const tokens = text.toUpperCase().match(/[A-Z0-9]{5,15}/g) || [];
-  const candidats = tokens.filter((t) => /[A-Z]/.test(t) && /\d/.test(t) && !/^\d+$/.test(t));
-  candidats.sort((a, b) => b.length - a.length);
-  return candidats[0] || '';
-}
-
-function extraireSerie(text) {
-  const m = text.match(/(?:serial(?:\s*no)?|s\/n|n°)\s*[:.]?\s*([A-Z0-9-]{4,})/i);
-  if (m) return m[1].toUpperCase();
-  const tokens = text.toUpperCase().match(/[A-Z0-9-]{6,}/g) || [];
-  return tokens.find((t) => /\d/.test(t) && /[A-Z]/.test(t)) || '';
-}
-
-async function lireEtiquetteOCR(file) {
-  const status = $('#m-ocr-status');
-  if (!status || typeof Tesseract === 'undefined') { alert('OCR non disponible'); return; }
-  status.textContent = '📖 Lecture de l\'étiquette en cours…';
-  try {
-    const worker = await Tesseract.createWorker('eng', 1, {
-      workerPath: '/vendor/tesseract/worker.min.js',
-      corePath: '/vendor/core/tesseract-core-lstm.wasm.js',
-      langPath: '/vendor/lang',
-      gzip: true,
-    });
-    const { data: { text } } = await worker.recognize(file);
-    await worker.terminate();
-    const ref = extraireReference(text);
-    const serie = extraireSerie(text);
-    if (ref && !$('#m-ref').value) $('#m-ref').value = ref;
-    if (serie && !$('#m-serie').value) $('#m-serie').value = serie;
-    const marque = (text.match(/\b(BOSCH|SIEMENS|SAMSUNG|LG|WHIRLPOOL| ELECTROLUX|ELECTROLUX|MIELE|Beko|BEKO|CANDY|INDESIT|ARTHUR MARTIN|NEFF|LIEBHERR|SMEG|FAGOR|TEKA|KITCHENAID|PANASONIC|HITACHI|TOSHIBA)\b/i) || [])[1];
-    if (marque && !$('#m-marque').value) $('#m-marque').value = marque.toUpperCase();
-    status.textContent = '✅ Lecture terminée — vérifiez et corrigez si besoin. (Ref trouvée : ' + (ref || 'aucune') + ')';
-  } catch (e) {
-    status.textContent = '❌ Lecture impossible : ' + e.message;
-  }
 }
 
 function remplirSelectLocalisations(sel, types) {

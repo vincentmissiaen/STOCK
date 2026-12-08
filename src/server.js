@@ -8,10 +8,7 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-const nm = (...p) => path.join(__dirname, '..', 'node_modules', ...p);
-app.use('/vendor/tesseract', express.static(nm('tesseract.js', 'dist')));
-app.use('/vendor/core', express.static(nm('tesseract.js-core')));
-app.use('/vendor/lang', express.static(nm('@tesseract.js-data', 'eng')));
+
 
 function erreur(res, status, message) {
   return res.status(status).json({ erreur: message });
@@ -303,11 +300,14 @@ app.get('/api/lookup/ean', async (req, res) => {
     const j = await r.json();
     const item = Array.isArray(j.items) && j.items[0];
     if (!item) return res.json({ trouve: false });
+    const titre = item.title || '';
+    const modeleCourt = titre.replace(/\s+/g, ' ').trim().slice(0, 60);
     res.json({
       trouve: true,
       marque: item.brand || '',
-      modele: item.title || '',
+      modele: titre,
       categorie: (Array.isArray(item.category) ? item.category.join(' > ') : item.category) || '',
+      suggestionRef: modeleCourt,
     });
   } catch (e) {
     res.json({ trouve: false });

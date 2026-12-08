@@ -34,10 +34,9 @@ Variables d'environnement : `PORT` (défaut 3000) et `HOST` (défaut 0.0.0.0).
 
 Le scan utilise l'API native `BarcodeDetector` du navigateur (QR + EAN-13/EAN-8 + Code 128), disponible sur Chrome Android. Sur les autres navigateurs, la saisie manuelle du code reste disponible.
 
-## Lecture de l'étiquette (OCR) et recherche EAN en ligne
+## Recherche EAN en ligne (remplissage automatique)
 
-- Bouton **« 📷 Lire l'étiquette (photo) »** dans le formulaire d'entrée : prend une photo de l'étiquette constructeur et extrait automatiquement la référence, le n° de série et la marque (Tesseract.js embarqué, fonctionne hors-ligne). Vérifiez/corrigez le résultat avant validation.
-- Lorsqu'un **EAN** est scanné, le serveur interroge automatiquement une base de données produit en ligne pour pré-remplir marque/modèle (repli silencieux sans internet). URL configurable via la variable d'environnement `EAN_LOOKUP_URL` (template contenant `{EAN}`), par défaut l'API d'essai gratuite d'upcitemdb.
+Lorsqu'un **EAN** (code-barres) est scanné en mode « Entrée stock », le serveur interroge automatiquement une base de données produit en ligne et pré-remplit **référence, marque et modèle** — il ne reste que le n° de série à saisir. Si l'EAN est inconnu ou hors connexion, la référence proposée est le n° EAN lui-même (modifiable). URL configurable via la variable d'environnement `EAN_LOOKUP_URL` (template contenant `{EAN}`), par défaut l'API d'essai gratuite d'upcitemdb.
 
 ## Structure
 
