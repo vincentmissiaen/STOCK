@@ -287,29 +287,26 @@ app.get('/api/dashboard', (req, res) => {
   res.json({ parEtat, parLocalisation, parCategorie, recents });
 });
 
-const SOURCES_EAN_DEFAUT = [
-  'https://api.upcitemdb.com/prod/trial/lookup?upc={EAN}',
-  'https://world.openfoodfacts.org/api/v2/product/{EAN}.json',
-  'https://api.barcodelookup.com/v3/products?barcode={EAN}&key=demo',
-];
+function sourcesEanPour(code) {
+  const persos = (process.env.EAN_LOOKUP_SOURCES || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (persos.length) return persos;
+  const defaut = [
+    'https://world.openfoodfacts.org/api/v2/product/{EAN}.json',
+    'https://world.openproductsfacts.org/api/v1/product/{EAN}.json',
+    'https://api.openbeautyfacts.org/api/v1/product/{EAN}.json',
+  ];
+  if (/^\d{12}$/.test(code)) defaut.unshift('https://api.upcitemdb.com/prod/trial/lookup?upc={EAN}');
+  return defaut;
+}
 
 function normaliserSourceEan(url, j) {
-  if (url.includes('openfoodfacts')) {
+  if (/openfoodfacts|openproductsfacts|openbeautyfacts/.test(url)) {
     if (j.status !== 1 || !j.product) return null;
     const p = j.product;
     return {
       marque: p.brands || '',
       modele: p.product_name || '',
       categorie: Array.isArray(p.categories_tags) ? p.categories_tags.join(' > ') : '',
-    };
-  }
-  if (url.includes('barcodelookup')) {
-    const item = Array.isArray(j.products) && j.products[0];
-    if (!item) return null;
-    return {
-      marque: item.brand || '',
-      modele: item.product_name || item.title || '',
-      categorie: item.category || '',
     };
   }
   const item = Array.isArray(j.items) && j.items[0];
@@ -330,25 +327,31 @@ app.get('/api/lookup/ean', async (req, res) => {
     return res.json({ trouve: true, marque: enCache.marque, modele: enCache.modele, categorie: enCache.categorie, suggestionRef: enCache.suggestion_ref, source: enCache.source + ' (cache)' });
   }
 
-  const sources = (process.env.EAN_LOOKUP_SOURCES || SOURCES_EAN_DEFAUT.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+  const sources = sourcesEanPour(code);
   for (const tpl of sources) {
     const url = tpl.replace('{EAN}', code);
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
-      const r = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'stock-app/1.0' } });
-      clearTimeout(timer);
-      if (!r.ok) continue;
-      const j = await r.json();
-      const n = normaliserSourceEan(url, j);
-      if (!n || (!n.marque && !n.modele)) continue;
-      const suggestionRef = (n.modele || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      const source = new URL(url).hostname;
-      db.prepare('INSERT OR REPLACE INTO ean_cache (ean, marque, modele, categorie, suggestion_ref, source) VALUES (?,?,?,?,?,?)')
-        .run(code, n.marque, n.modele, n.categorie, suggestionRef, source);
-      return res.json({ trouve: true, marque: n.marque, modele: n.modele, categorie: n.categorie, suggestionRef, source });
-    } catch (e) {
-      continue;
+    for (let tentative = 0; tentative < 2; tentative++) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        const r = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'stock-app/1.0', Accept: 'application/json' } });
+        clearTimeout(timer);
+        if (r.status === 429 && tentative === 0) {
+          await new Promise((ok) => setTimeout(ok, 2000));
+          continue;
+        }
+        if (!r.ok) break;
+        const j = await r.json();
+        const n = normaliserSourceEan(url, j);
+        if (!n || (!n.marque && !n.modele)) break;
+        const suggestionRef = (n.modele || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        const source = new URL(url).hostname;
+        db.prepare('INSERT OR REPLACE INTO ean_cache (ean, marque, modele, categorie, suggestion_ref, source) VALUES (?,?,?,?,?,?)')
+          .run(code, n.marque, n.modele, n.categorie, suggestionRef, source);
+        return res.json({ trouve: true, marque: n.marque, modele: n.modele, categorie: n.categorie, suggestionRef, source });
+      } catch (e) {
+        break;
+      }
     }
   }
   res.json({ trouve: false });

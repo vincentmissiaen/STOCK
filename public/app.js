@@ -217,6 +217,8 @@ async function traiterEntree(code, res) {
   remplirSelectLocalisations('#m-loc', ['depot', 'depot_tiers']);
   if (estEAN) {
     $('#m-ref').value = code;
+    const st0 = $('#m-lookup-status');
+    if (st0) st0.textContent = '🔎 Recherche en ligne du n° EAN ' + code + '…';
     api('/api/lookup/ean?code=' + encodeURIComponent(code)).then((r) => {
       const st = $('#m-lookup-status');
       if (!st) return;
